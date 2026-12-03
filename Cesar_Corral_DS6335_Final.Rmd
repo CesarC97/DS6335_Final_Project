@@ -437,7 +437,108 @@ Both models are primarily formulated as association models because their purpose
 
 # E. GitHub and Generative AI Audit
 
-[Insert repository URL, commit workflow, and AI use summary.]
+## GitHub Repository and Project Organization
+
+The project is maintained in an individual GitHub repository to support reproducibility, version control, and transparent documentation of the analytical workflow.
+
+The repository is available at: 
+
+**GitHub repository**: https://github.com/CesarC97/DS6335_Final_Project 
+
+The repository contains the following files:
+
+- **README.md**: Describes the project, required R packages, and instructions for reproducing the analysis.
+
+- **analysis.R**: Contains the DuckDB SQL queries and table-editing commands.
+
+- **Final_project_generate_data.R**: Generates the DuckDB database and its three relational tables.
+
+- **Cesar_Corral_DS6335_Final.Rmd**: Contains the R Markdown source code used to generate the final report.
+
+- **Cesar_Corral_DS6335_Final.pdf**: Contains the completed project report.
+
+- **.gitignore**: Prevents generated database files, temporary files, and sensitive information from being committed.
+
+- **DS6335_Final_Project.Rproj**: RStudio project configuration file.
+
+The generated DuckDB database was intentionally excluded from the repository because it can be recreated using the supplied data-generation script. This allows the instructor to reproduce the analysis without downloading a previously generated database.
+
+## Git Branching and Merge Workflow
+
+Git was used to track project development and maintain a record of changes. Two branches were maintained throughout the project: main and analysis-development.
+
+The main branch contains the finalized project files, while the analysis-development branch was used to develop and update the analysis and report.
+
+Several meaningful commits documented the development process, including:
+
+- Initial project setup and data-generation script.
+
+- Development of SQL analysis and report drafts.
+
+- Addition of the final report and statistical interpretation.
+
+- Finalization of repository documentation.
+
+- Restoration and synchronization of the project README.
+
+After completing the development work, the changes and remote repository history were integrated into the main branch through a Git merge. The merge was verified through the Git commit history.
+
+Both branches were successfully pushed to GitHub. The final repository was checked to confirm that the local main branch was synchronized with the remote repository and that the working directory was clean.
+
+This workflow demonstrates the use of version control to document project development, preserve previous work, and maintain a reproducible analytical project. Git commits, branches, and merges provide a record of changes and allow the project to be reviewed and reconstructed.
+
+## Reproducibility Instructions
+
+The project can be reproduced using the following commands in RStudio:
+
+```{r, eval = FALSE}
+# Generate the DuckDB database
+source("Final_project_generate_data.R")
+
+# Execute SQL analysis
+source("analysis.R")
+
+# Generate the PDF report
+rmarkdown::render("Cesar_Corral_DS6335_Final.Rmd")
+```
+
+The required R packages include DBI, duckdb, knitr, rmarkdown, and ggplot2.
+
+The README file provides these instructions so that the instructor can recreate the database and execute the analysis from a fresh R session.
+
+## Generative AI Use and Independent Verification
+
+Generative AI was used as a supporting tool during the development of this project. It assisted with technical explanations, SQL development, statistical model formulation, report organization, and Git/GitHub troubleshooting.
+
+AI-generated suggestions were reviewed and tested rather than accepted without verification. SQL queries were executed in RStudio using DuckDB, and Git commands were verified through the terminal and the GitHub repository.
+
+The final analytical decisions, interpretation of results, and distinction between observational associations and causal conclusions were reviewed before submission.
+
+\newpage
+
+## Generative AI Use Log
+
+### SQL Development and Statistical Modeling
+
+**Prompt/task**: Assistance developing and understanding DuckDB SQL queries for appointment analysis, including joins, missed-appointment rates, patient records without appointments, and clinic comparisons. Assistance formulating simple and mixed-effects logistic regression equations.
+
+**AI contribution**: Generative AI provided SQL examples, explanations of join operations, guidance on calculating missed-appointment rates, and explanations of statistical model components.
+
+**Independent verification**: I executed the SQL queries in RStudio using DBI and DuckDB. I reviewed the returned results, checked table counts and join cardinalities, and verified that Cancelled appointments were excluded from missed-rate denominators. I also reviewed the model equations to ensure that their variables and interpretations were consistent with the project data.
+
+### Git/GitHub Reproducibility and Documentation
+
+**Prompt/task**: Assistance creating and organizing an individual GitHub repository, maintaining two branches, resolving README merge conflicts, completing a merge into main, and documenting the project workflow.
+
+**AI contribution**: Generative AI provided explanations of Git commands and troubleshooting guidance for authentication, divergent branches, merge conflicts, commits, and pushing changes to GitHub.
+
+**Independent verification**: I executed the commands in the RStudio Terminal, reviewed the Git commit history, confirmed the existence of the main and analysis-development branches, verified the completed merge, and checked that both branches were successfully uploaded to GitHub.
+
+### Reflection
+
+Generative AI was used as a technical support tool throughout the project. Its suggestions were independently reviewed and tested. I remained responsible for executing the code, checking the results, interpreting the findings, and preparing the final project submission.
+
+\newpage
 
 # F. Conclusions and Recommendations
 
@@ -487,15 +588,130 @@ The findings should be treated as observed operational patterns rather than caus
 
 # Appendix
 
-[Insert complete SQL code and required SQL outputs.]
+This appendix provides the complete SQL analysis code and the corresponding execution outputs used throughout the project.
+
+The appendix is divided into two parts. Appendix A presents the complete R script containing the DuckDB SQL queries and table-editing operations. Appendix B presents the outputs generated when the script was executed.
+
+These materials provide additional documentation of the analytical workflow and allow the instructor to review the SQL implementation and verify the results reported in the main sections.
+
+## Appendix A. Complete SQL Analysis Code
+
+The following code contains the complete `analysis.R` script used to execute the SQL queries, perform database joins, validate join cardinality, and demonstrate SQL table-editing commands.
+```{r, echo=FALSE, results='asis'}
+analysis_code <- readLines("analysis.R", warn = FALSE)
+
+cat("```r\n")
+cat(analysis_code, sep = "\n")
+cat("\n```\n")
+```
+
+## Appendix B. SQL Execution Outputs
+
+```{r, ehco = FALSE}
+knitr::kable(
+  sql_results$result_a,
+  caption = "Database table row counts"
+)
+```
 
 
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_b,
+  caption = "Appointment counts by status"
+)
+```
 
 
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_c,
+  caption = "Missed appointment rates by clinic",
+  digits = 3
+)
+```
 
 
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_d,
+  caption = "Patients without appointment records"
+)
+```
 
 
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_e,
+  caption = "Clinics without appointment records"
+)
+```
 
 
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_f,
+  caption = "Missed appointment rates by visit type",
+  digits = 3
+)
+```
+
+
+```{r, echo = FALSE}
+cat(
+  "Total rows returned by FULL OUTER JOIN:",
+  nrow(sql_results$result_g)
+)
+
+knitr::kable(
+  sql_results$result_g_unmatched,
+  caption = "Unmatched clinics from FULL OUTER JOIN"
+)
+```
+
+
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_h,
+  caption = "Clinic and visit-type combinations"
+)
+
+cat(
+  "\nExpected rows: 18",
+  "\nActual rows:",
+  nrow(sql_results$result_h)
+)
+```
+
+
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$result_validation,
+  caption = "Join cardinality validation"
+)
+```
+
+
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_insert,
+  caption = "Appendix Table B10. Action log after INSERT"
+)
+```
+
+
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_update,
+  caption = "Action log after UPDATE"
+)
+```
+
+
+```{r, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_delete,
+  caption = "Action log after DELETE"
+)
+```
 

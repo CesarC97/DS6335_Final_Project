@@ -64,7 +64,7 @@ SELECT c.clinic_name, COUNT(*) AS eligible_appointments,
   SUM(CASE WHEN a.status = 'Missed' THEN 1 ELSE 0 END)
   AS number_missed,
   ROUND(
-      SUM(CASE WHEN a.status = 'Missed' THEN 1 ELSE 0 END)
+      SUM(CASE WHEN a.status = 'Missed' THEN 1.0 ELSE 0 END)
       / NULLIF(COUNT(*), 0), 
       3
   ) AS missed_rate
