@@ -78,4 +78,7 @@ The project uses Git and GitHub for version control, with a main branch and a se
 The database can be regenerated locally using the supplied data-generation script, and the SQL analysis can be executed independently using analysis.R.
 
 The generated database is intentionally excluded from GitHub.
+<<<<<<< HEAD
 
+=======
+>>>>>>> 2faca5900b73245f6f1531c0bbc26761916d3082
