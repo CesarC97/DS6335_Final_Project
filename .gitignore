@@ -1,0 +1,25 @@
+# Generated database - do not commit
+*.duckdb
+*.duckdb.wal
+
+# R temporary files
+.Rhistory
+.RData
+.Ruserdata
+*.tmp
+*.temp
+*.log
+
+# RStudio project-specific files
+.Rproj.user/
+
+# PDF auxiliary files
+*.aux
+*.out
+*.toc
+*.log
+
+# Secrets and credentials
+.env
+*.pem
+*.key

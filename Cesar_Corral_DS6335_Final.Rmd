@@ -1,0 +1,450 @@
+---
+title: "Understanding Missed Clinic Appointments"
+author: "Cesar Corral"
+date: "`r Sys.Date()`"
+output: 
+  pdf_document:
+    number_sections: true
+    toc: true
+fontsize: 11pt
+geometry: margin=1in
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,
+                      warning = FALSE,
+                      message = FALSE
+                      )
+
+library(DBI)
+library(duckdb)
+library(knitr)
+library(ggplot2)
+```
+
+```{r, include = FALSE, echo = FALSE}
+# Execute the existing SQL analysis script
+source("analysis.R")
+
+# All SQL results are now available
+# through the sql_results list
+```
+
+
+# Introduction
+
+Missed clinic appointments can create operational challenges for healthcare facilities, including unused appointment slots and reduced access to care.
+
+This project examines appointment records from six clinics to identify 
+patterns associated with missed appointments. The analysis uses SQL, 
+DuckDB, and statistical model formulation to evaluate appointment outcomes.
+
+The database contains 450 patients, 6 clinics, and 2,400 appointment
+records. 
+
+# A. Client Consultation and Statistical Framing
+
+## Questions for the clinic director
+
+**1. How does the clinic define a missed appointment?**
+This ensures that the outcome is interpreted consistently.
+
+**2. Are all appointment types subject to the same cancellation and reminder policies?**
+Different policies may influence observed missed rates.
+
+**3. How are appointment reminders delivered, and when are they sent?**
+It helps to interpret the reminder variable.
+
+**4. Are patients allowed to reschedule appointments without being classified as missed?**
+It clarifies how appointment statuses are recorded.
+
+**5. Are there differences in appointment availability or scheduling procedures across clinics?**
+It identifies possible operational differences between clinics.
+
+**6. Are insurance and distance information collected consistently for all patients?**
+It helps to assess missing-data problems.
+
+**7. Do patients with multiple appointments tend to have different healthcare needs?**
+It helps to explain repeated observations from the same patient.
+
+**8. Are external factors such as transportation difficulties or work schedules associated with attendance?**
+It identifies potential confounding factors not captured in the database.
+
+## Observational units and variables
+
+The project contains two main observational units.
+The patient table represents individual patients, while
+the appointment table represents individual scheduled appointments.
+
+The study uses a retrospective observational design because
+it analyzes previously recorded appointment data without
+assigning treatments or interventions.
+
+### Statistical Framing 
+
+```{r framing-table, echo=FALSE}
+framing <- data.frame(
+  Component = c(
+    "Patient observational unit",
+    "Appointment observational unit",
+    "Study design",
+    "Outcome variable",
+    "Outcome type",
+    "Predictor 1",
+    "Predictor 2",
+    "Predictor 3",
+    "Predictor 4",
+    "Predictor 5",
+    "Predictor 6"
+  ),
+
+  Description = c(
+    "Individual patient",
+    "Individual scheduled appointment",
+    "Retrospective observational study",
+    "Missed appointment",
+    "Binary (1 = Missed, 0 = Completed)",
+    "Lead days (Quantitative)",
+    "Reminder sent (Binary)",
+    "Age (Quantitative)",
+    "Distance in kilometers (Quantitative)",
+    "Insurance (Categorical)",
+    "Visit type (Categorical)"
+  )
+)
+
+knitr::kable(
+  framing,
+  caption = "Statistical framing of the study",
+  align = "ll"
+)
+```
+
+### Consequences of Repeated Appointments
+
+Repeated appointments from the same patient create two
+important statistical considerations.
+
+First, observations from the same patient may not be
+independent because patients can have similar attendance
+patterns across appointments.
+
+Second, patients with more appointments contribute more
+observations to the analysis, potentially giving them
+greater influence on appointment-level results.
+
+## Research questions
+
+**Association question:**
+
+Is a longer scheduling lead time associated with a higher probability of a missed appointment?
+
+**Causal question:**
+
+Would sending an appointment reminder reduce the probability of a patient missing an appointment?
+
+
+The first question can be investigated using the observed appointment data. The second cannot be answered causally from these observational records alone because reminders may be targeted to patients who already have a higher risk of missing appointments.
+
+# B. SQL Analysis
+
+## Database overview
+
+The database consists of three relational tables: patients,
+clinics, and appointments.
+
+The patients table contains demographic and insurance
+information for 450 patients. The clinics table contains
+information about six clinic locations. The appointments
+table contains 2,400 appointment records.
+
+The appointments table is connected to the patients table
+through patient_id and to the clinics table through clinic_id.
+
+```{r database-overview, echo = FALSE}
+knitr::kable(
+  sql_results$result_a,
+  caption = "Database table names and row counts"
+)
+```
+
+
+## Appointment outcomes
+
+The following table summarizes the appointment records
+by status.
+
+```{r appointment-status, echo = FALSE}
+knitr::kable(
+  sql_results$result_b,
+  caption = "Appointment counts by status"
+)
+```
+
+Of the 2,400 recorded appointments, 1,727 were completed,
+460 were missed, and 213 were cancelled.
+
+The overall missed appointment rate among eligible
+appointments was 21.03%. Cancelled appointments were
+excluded from the denominator.
+
+## Missed appointment rates by clinic
+
+```{r clinic-table, echo = FALSE}
+knitr::kable(
+  sql_results$result_c,
+  caption = "Missed appointment rates by clinic",
+  digits = 3
+)
+```
+
+Sunset had the highest observed missed appointment rate
+(24.2%), while Mesa had the lowest (19.6%) among clinics
+with appointment records.
+
+Horizon was excluded because it had no appointments.
+
+## Patients without appointments
+
+A LEFT JOIN was used to identify patients who do not
+have any appointment records. This join preserves all
+patients, including those without matching appointments.
+
+```{r patients-no-appointments, echo = FALSE}
+knitr::kable(
+  sql_results$result_d,
+  caption = "Patients without appointment records"
+)
+```
+
+The analysis identified 30 patients without appointment
+records, representing 30 out of 450 patients.
+
+An INNER JOIN would not identify these patients because
+it only retains records with matching values in both tables.
+
+## Clinics without appointments
+
+An ANTI JOIN was used to identify clinics that do not
+have matching appointment records.
+
+```{r clinics_no_appointments, echo = FALSE}
+knitr::kable(
+  sql_results$result_e,
+  caption = "Clinics without appointment records"
+)
+```
+
+The results identified Horizon (clinic_id 6) as the
+only clinic without appointments.
+
+The same result can be obtained using a RIGHT JOIN
+by placing appointments on the left and clinics on
+the right, followed by a condition checking whether
+appointment_id IS NULL.
+
+## Missed rates by visit type
+
+```{r visit-type-table, echo = FALSE}
+knitr::kable(
+  sql_results$result_f,
+  caption = "Missed appointment rates by visit type",
+  digits = 3
+)
+```
+
+Follow-up appointments had the highest observed missed
+appointment rate (23.2%), followed by primary care
+(20.8%) and specialty appointments (19.4%).
+
+## FULL OUTER JOIN between clinics and appointments
+
+A FULL OUTER JOIN was performed between the clinics
+and appointments tables using clinic_id.
+
+The purpose was to preserve all records from both
+tables, including records without a matching row.
+
+```{r full-join-results, echo = FALSE}
+cat("Total rows in FULL OUTER JOIN:",
+    nrow(sql_results$result_g))
+```
+
+The unmatched clinic records are shown below.
+
+```{r unmatched-clinics, echo = FALSE}
+knitr::kable(
+  sql_results$result_g_unmatched,
+  caption = "Unmatched clinics from FULL OUTER JOIN"
+)
+```
+
+The FULL OUTER JOIN returned 2,401 rows. The additional
+row represents Horizon, which has no matching appointments.
+
+FULL OUTER JOIN retains unmatched clinics because it
+preserves records from both sides of the join.
+
+## CROSS JOIN between the six clinics and the three distinct visit types
+
+A CROSS JOIN was used to combine all six clinics
+with the three distinct appointment visit types.
+
+```{r cross-join-results, echo = FALSE}
+knitr::kable(
+  sql_results$result_h,
+  caption = "All clinic and visit-type combinations"
+)
+```
+
+The expected number of combinations is:
+
+6 clinics $\times$ 3 visit types = 18 rows.
+
+The query returned 18 rows, confirming the expected
+number of clinic and visit-type combinations.
+
+## Check for join cardinality validation and unintentional row duplication
+
+```{r cardinality-validation, echo = FALSE}
+knitr::kable(
+  sql_results$result_validation,
+  caption = "Join cardinality validation"
+)
+```
+
+# C. SQL Editing Commands
+
+To demonstrate SQL data manipulation and table modification, a separate table named action_log was created in the DuckDB database. The original patients, clinics, and appointments tables were not modified.
+
+## Creating the action_log Table
+
+The CREATE TABLE IF NOT EXISTS statement created a table named action_log with three columns: log_id, note, and priority. Default values were assigned to the note and priority columns. The IF NOT EXISTS condition prevents an error if the table already exists.
+
+## After Inserting Records
+
+The INSERT INTO statement was used to add two initial records to the table. A third record was inserted by specifying only log_id, allowing the database to automatically apply the default values of 'Pending' for note and 1 for priority.
+
+```{r section-c-insert, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_insert,
+  caption = "Action log after inserting three records"
+)
+```
+
+## After Updating Records 
+
+The UPDATE statement modified the record with log_id = 1. Its note was changed to 'Analysis completed', and its priority was changed to 1. The WHERE condition ensured that only the intended record was updated.
+
+```{r section-c-update, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_update,
+  caption = "Action log after updating record 1"
+)
+```
+
+## After Deleting Records
+
+The DELETE FROM statement removed the record with log_id = 2. The WHERE condition prevented other records from being deleted.
+
+```{r section-c-delete, echo = FALSE}
+knitr::kable(
+  sql_results$action_log_after_delete,
+  caption = "Action log after deleting record 2"
+)
+```
+
+## Alternating the Table Structure
+
+Three ALTER TABLE operations demonstrated how an existing table can be modified:
+
+- ADD COLUMN added a new column named category.
+- RENAME COLUMN changed the column name from category to task_category.
+- DROP COLUMN removed the task_category column.
+
+## Dropping the Table
+
+Finally, DROP TABLE IF EXISTS removed the action_log table after all editing operations were completed. The database table list was checked to verify that the table had been successfully deleted.
+
+These operations demonstrate the use of SQL commands to create, insert, update, delete, and modify database objects while preserving the original project tables.
+
+# D. Statistical Model Formulation
+
+## Simple logistic regression
+
+$\log\left(\cfrac{p_i}{1-p_i}\right) = \beta_0 + \beta_1LeadDays_i$
+
+- $p_i$: Probability that appointment $i$ is missed.
+- $1 - p_i$: Probability that appointment $i$ is completed.
+- $\beta_0$: Intercept.
+- $\beta_1$: Change in log-odds associated with one additional scheduling lead day.
+- $LeadDays_i$: Number of days between scheduling and appointment.
+
+The outcome follows a Bernoulli distribution, and the model uses a \textit{logit link} function.
+
+## Mixed-effects logistic regression
+
+$\log\left(\cfrac{p_{ij}}{1 - p_{ij}}\right) = \beta_0 + \beta_1L_{ij} + \beta_2R_{ij} + \beta_3A_{j} + \beta_4D_j + \sum_{k=2}^6\gamma_kC_{kj} + \beta_5(L_{ij}\times R_{ij}) + u_j$
+
+- $i$: appointment.
+- $j$: patient.
+- $L$: lead days.
+- $R$: reminder sent.
+- $A$: patient age.
+- $D$: distance to clinic.
+- $C$: clinic indicator variables, with one reference clinic.
+- $\gamma_k$: clinic-specific fixed-effect coefficients.
+- $\beta_5$: interaction coefficient between lead days and reminders.
+- $u_j$: patient-specific random intercept.
+
+The random intercept is assumed to follow: $u_j \sim N(0,\sigma_u^2)$
+
+## Model comparison
+
+| Feature  | Simple Model | Mixed-effects model |
+| :------ | ---: | ---: | 
+| Outcome | Binary | Binary | 
+| Distribution | Bernoulli | Bernoulli | 
+| Link   | Logit | Logit |  
+| Fixed effects | Lead days | Multiple predictors and interaction |
+| Random effects | None | Patient random intercept |
+| Purpose | Association | Association |
+
+The mixed-effects model is more complex because it accounts for patient-level differences and repeated appointments.
+
+## Missing data and limitations
+
+### Missing-data considerations
+
+1. Missing insurance values should be quantified and investigated before deciding how to handle them.
+
+2. Missing distance values may reduce the usable sample if complete-case analysis is performed. Missingness may also be related to patient characteristics.
+
+### Potential biases and limitations
+
+1. Unmeasured confounding: factors such as transportation access, work schedules, and socioeconomic circumstances are not included.
+
+2. Reminder selection bias: patients receiving reminders may differ systematically from those who do not. Therefore, the observed reminder association cannot establish a causal reminder effect.
+
+# E. GitHub and Generative AI Audit
+
+[Insert repository URL, commit workflow, and AI use summary.]
+
+# F. Conclusions and Recommendations
+
+[Summarize actual findings and recommendations.]
+
+# Appendix
+
+[Insert complete SQL code and required SQL outputs.]
+
+
+
+
+
+
+
+
+
+
+
