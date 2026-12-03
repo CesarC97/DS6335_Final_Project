@@ -372,45 +372,54 @@ These operations demonstrate the use of SQL commands to create, insert, update, 
 
 ## Simple logistic regression
 
-$\log\left(\cfrac{p_i}{1-p_i}\right) = \beta_0 + \beta_1LeadDays_i$
+$\log\left(\cfrac{P(Y_{ij} = 1)}{1-P(Y_{ij} = 1)}\right) = \beta_0 + \beta_1L_{ij}$
 
-- $p_i$: Probability that appointment $i$ is missed.
-- $1 - p_i$: Probability that appointment $i$ is completed.
-- $\beta_0$: Intercept.
-- $\beta_1$: Change in log-odds associated with one additional scheduling lead day.
-- $LeadDays_i$: Number of days between scheduling and appointment.
+- $Y_{ij}$: appointment outcome for appointment $j$ of patient $i$.
+- $P(Y_{ij} = 1)$: Probability that appointment $j$ for patient $i$ was missed.
+- $1-P(Y_{ij} = 1)$: Probability that appointment $j$ for patient $i$ was completed.
+- $L_{ij}$: Number of days the appointment was scheduled in advance.
+- $\beta_0$: Intercept
+- $\beta_1$: Change in log-odds of a missed appointment for each additional scheduling lead day.
 
-The outcome follows a Bernoulli distribution, and the model uses a \textit{logit link} function.
+The model uses a binary outcome with a binomial distribution and the model uses a \textit{logit link} function.
+
+The observational unit is an eligible appointment (Completed or Missed).
 
 ## Mixed-effects logistic regression
 
-$\log\left(\cfrac{p_{ij}}{1 - p_{ij}}\right) = \beta_0 + \beta_1L_{ij} + \beta_2R_{ij} + \beta_3A_{j} + \beta_4D_j + \sum_{k=2}^6\gamma_kC_{kj} + \beta_5(L_{ij}\times R_{ij}) + u_j$
+$\log\left(\cfrac{P(Y_{ij} = 1)}{1-P(Y_{ij} = 1)}\right) = \beta_0 + \beta_1L_{ij} + \beta_2R_{ij} + \beta_3A_{i} + \beta_4D_i + \displaystyle\sum_{k=2}^6\gamma_kC_{ik} + \beta_5(L_{ij}R_{ij}) + u_i$
 
-- $i$: appointment.
-- $j$: patient.
-- $L$: lead days.
-- $R$: reminder sent.
-- $A$: patient age.
-- $D$: distance to clinic.
-- $C$: clinic indicator variables, with one reference clinic.
+- $i$: Patient.
+- $j$: Appointment.
+- $L_{ij}$: Scheduling lead days.
+- $R_{ij}$: Reminder sent.
+- $A_i$: Patient age.
+- $D_i$: Patient distance from clinic.
+- $C_{ik}$: clinic indicator variables, with one reference clinic.
 - $\gamma_k$: clinic-specific fixed-effect coefficients.
-- $\beta_5$: interaction coefficient between lead days and reminders.
-- $u_j$: patient-specific random intercept.
+- $L_{ij}R_{ij}$: interaction between lead days and reminder status
+- $\beta_5$: interaction coefficient between lead days and reminder status.
+- $u_i$: patient-specific random intercept.
 
-The random intercept is assumed to follow: $u_j \sim N(0,\sigma_u^2)$
+The random intercept is assumed to follow: $u_i \sim N(0,\sigma_u^2)$
+
+The patient-level random intercept accounts for unobserved differences between patients that may influence appointment attendance. For example, some patients may consistently attend their appointments while others may frequently miss them. Because multiple appointments from the same patient may be correlated, the random intercept helps account for this within-patient dependence.
 
 ## Model comparison
 
 | Feature  | Simple Model | Mixed-effects model |
 | :------ | ---: | ---: | 
-| Outcome | Binary | Binary | 
-| Distribution | Bernoulli | Bernoulli | 
+| Outcome | Missed Appointment | Missed Appointment | 
+| Distribution | Binomial | Binomial | 
 | Link   | Logit | Logit |  
 | Fixed effects | Lead days | Multiple predictors and interaction |
 | Random effects | None | Patient random intercept |
 | Purpose | Association | Association |
 
 The mixed-effects model is more complex because it accounts for patient-level differences and repeated appointments.
+
+Both models are primarily formulated as association models because their purpose is to examine relationships between appointment characteristics and missed appointments. They are not automatically validated prediction models. A prediction model would require an explicit predictive objective and an evaluation of its performance on data not used to develop the model.
+
 
 ## Missing data and limitations
 
@@ -424,7 +433,7 @@ The mixed-effects model is more complex because it accounts for patient-level di
 
 1. Unmeasured confounding: factors such as transportation access, work schedules, and socioeconomic circumstances are not included.
 
-2. Reminder selection bias: patients receiving reminders may differ systematically from those who do not. Therefore, the observed reminder association cannot establish a causal reminder effect.
+2. Reminder selection bias: The reminder variable should not be interpreted as a causal treatment effect because reminder assignment was not randomized. Patients who receive reminders may differ systematically from patients who do not, including differences in their previous attendance patterns or perceived risk of missing appointments.
 
 # E. GitHub and Generative AI Audit
 
@@ -432,7 +441,49 @@ The mixed-effects model is more complex because it accounts for patient-level di
 
 # F. Conclusions and Recommendations
 
-[Summarize actual findings and recommendations.]
+## Key Findings
+
+This project examined 2,400 appointment records across six clinics to identify patterns associated with missed clinic appointments.
+
+The initial SQL analysis identified 1,727 completed appointments, 460 missed appointments, and 213 cancelled appointments. Cancelled appointments were excluded from the missed-appointment rate calculation.
+
+Among the 2,187 eligible appointments, 460 were missed, producing an overall missed-appointment rate of approximately 21.03%.
+
+Clinic-level comparisons showed differences in observed missed-appointment rates. Sunset had the highest reported rate at 24.2%, while Mesa had the lowest at 19.6%. Horizon had no appointment records and was therefore excluded from the clinic-level rate comparison.
+
+The visit-type analysis also identified differences in missed-appointment rates, with follow-up appointments showing the highest reported rate at 23.2%, followed by primary care at 20.8% and specialty appointments at 19.4%.
+
+These findings suggest that missed appointments are an operational issue that may vary across clinic locations and appointment types.
+
+## Recommendations
+
+Based on the observed patterns, I recommend the following actions:
+
+1. **Investigate clinic-level differences.** Clinic management should examine scheduling practices, appointment availability, and patient access barriers at locations with higher observed missed-appointment rates.
+
+2. **Review follow-up appointment procedures.** Because follow-up appointments had the highest reported missed rate, clinics should examine how follow-up appointments are scheduled and communicated to patients.
+
+3. **Evaluate reminder procedures.** Clinics should review reminder delivery methods and timing. A future randomized evaluation could help determine whether reminders actually reduce missed appointments.
+
+4. **Improve patient information completeness.** Missing insurance and distance information should be monitored because incomplete patient information may limit future analysis.
+
+5. **Monitor missed appointments regularly.** Clinics should establish routine reporting of completed, missed, and cancelled appointments to identify changes over time.
+
+## Limitations
+
+This analysis uses observational appointment records and cannot establish that any particular factor causes missed appointments.
+
+Patients may have different healthcare needs, transportation barriers, work schedules, and other circumstances that are not captured in the database.
+
+Additionally, repeated appointments from the same patient may not be statistically independent. Missing insurance and distance information may also affect the interpretation of results.
+
+The reminder variable should not be interpreted as evidence that reminders cause a reduction in missed appointments because reminder assignment was not randomized.
+
+## Final Conclusion
+
+The analysis indicates that approximately one in five eligible appointments was missed. Differences across clinics and visit types provide useful information for identifying areas where clinic management may investigate scheduling and patient communication practices.
+
+The findings should be treated as observed operational patterns rather than causal evidence. Future monitoring and carefully designed interventions, including randomized reminder evaluations, could help clinics determine which strategies are most effective in improving appointment attendance.
 
 # Appendix
 
